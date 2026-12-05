@@ -236,6 +236,55 @@ def mover(lote, dispositivo):
     return lote
 
 
+def orden_de_epoca(total: int, semilla: int, epoca: int) -> torch.Tensor:
+    """Orden en que se leen los ejemplos en una época. Depende solo de la semilla y la época.
+
+    Así reanudar no repite datos, y se puede saber qué ejemplos no llegó a ver
+    un entrenamiento cortado con --max_pasos (ver ejemplos_no_vistos).
+
+    Ejemplo:
+        orden_de_epoca(5, semilla=42, epoca=0)  # por ejemplo tensor([2, 0, 4, 1, 3])
+    """
+    return torch.randperm(total, generator=torch.Generator().manual_seed(semilla + epoca))
+
+
+def ejemplos_no_vistos(total: int, cantidad: int, semilla: int = 42) -> list:
+    """Los últimos ejemplos que se leerían en la primera época.
+
+    Un entrenamiento cortado antes de terminar esa época nunca los vio, así que
+    sirven de examen justo: mide si el modelo generaliza, no si memoriza.
+
+    Ejemplo:
+        indices = ejemplos_no_vistos(len(dataset), cantidad=2000)
+    """
+    return orden_de_epoca(total, semilla, 0)[-cantidad:].tolist()
+
+
+@torch.no_grad()
+def perdida_media(modelo, dataset, indices: list, batch_size: int = 32) -> float:
+    """Pérdida media del modelo en los ejemplos indicados, sin entrenar.
+
+    Es el "examen": cuanto más baja, mejor predice el siguiente token.
+
+    Ejemplo:
+        perdida_media(modelo, dataset, ejemplos_no_vistos(len(dataset), 2000))  # p. ej. 3.58
+    """
+    dispositivo = next(modelo.parameters()).device
+    entrenando = modelo.training
+    modelo.eval()
+    total, tokens = 0.0, 0
+    for inicio in range(0, len(indices), batch_size):
+        ids, etiquetas = (torch.stack(partes).to(dispositivo)
+                          for partes in zip(*(dataset[i] for i in indices[inicio:inicio + batch_size])))
+        with torch.autocast(dispositivo.type, enabled=dispositivo.type == "cuda"):
+            perdida = modelo(ids, etiquetas=etiquetas)[1]
+        # Se pondera por tokens que cuentan, para que un lote corto no pese igual que uno largo.
+        cuentan = int((etiquetas[:, 1:] != -100).sum())
+        total, tokens = total + perdida.item() * cuentan, tokens + cuentan
+    modelo.train(entrenando)
+    return total / max(tokens, 1)
+
+
 def entrenar(modelo, dataset, args, calcular_perdida=perdida_lenguaje, guardar_pesos=None, agrupar=None):
     """Bucle de entrenamiento usado por todos los scripts.
 
@@ -298,8 +347,7 @@ def entrenar(modelo, dataset, args, calcular_perdida=perdida_lenguaje, guardar_p
 
     hechos = 0
     for epoca in range(epoca_inicial, args.epocas):
-        # El orden depende solo de la semilla y la época, así reanudar no repite datos.
-        orden = torch.randperm(len(dataset), generator=torch.Generator().manual_seed(args.semilla + epoca))
+        orden = orden_de_epoca(len(dataset), args.semilla, epoca)
         saltar = paso_inicial if epoca == epoca_inicial else 0
         lotes = [lote.tolist() for lote in orden.split(args.batch_size)]
         lotes = distribuido.repartir(lotes, numero, procesos)[saltar:]

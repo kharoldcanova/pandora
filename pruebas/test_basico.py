@@ -6,7 +6,7 @@ Uso:
 import torch
 
 from pandora.datos import marcar_respuestas, rellenar
-from pandora.entrenamiento import tasa_aprendizaje
+from pandora.entrenamiento import ejemplos_no_vistos, orden_de_epoca, perdida_media, tasa_aprendizaje
 from pandora.modelo import Configuracion, Pandora
 from pandora.tokenizador import FIN, INICIO, formatear_chat
 
@@ -124,3 +124,38 @@ def test_learning_rate():
     """
     assert tasa_aprendizaje(5, 100, 1.0, calentamiento=0.1) == 0.5
     assert abs(tasa_aprendizaje(100, 100, 1.0, calentamiento=0.1) - 0.1) < 1e-9
+
+
+def test_cabezas_automaticas_segun_el_ancho():
+    """Sin indicar cabezas, hay una por cada 32 de ancho y la mitad para K y V.
+
+    Ejemplo:
+        uv run pytest -k cabezas
+    """
+    assert (Configuracion().num_cabezas, Configuracion().num_cabezas_kv) == (8, 4)
+    assert (Configuracion(hidden_size=192).num_cabezas, Configuracion(hidden_size=192).num_cabezas_kv) == (6, 3)
+    assert Configuracion(hidden_size=160).num_cabezas_kv == 5  # 5 cabezas no se reparten en parejas
+
+
+def test_el_examen_no_usa_lo_que_se_leyo_primero():
+    """Los ejemplos del examen son los últimos del orden de la primera época.
+
+    Ejemplo:
+        uv run pytest -k examen
+    """
+    orden = orden_de_epoca(100, semilla=42, epoca=0).tolist()
+    examen = ejemplos_no_vistos(100, cantidad=10, semilla=42)
+    assert examen == orden[-10:]
+    assert not set(examen) & set(orden[:90])
+
+
+def test_perdida_media_de_un_modelo_sin_entrenar():
+    """Un modelo recién creado acierta al azar: su pérdida ronda ln(vocabulario).
+
+    Ejemplo:
+        uv run pytest -k perdida_media
+    """
+    modelo = modelo_diminuto()
+    dataset = [(ids, ids.clone()) for ids in torch.randint(0, 100, (6, 16))]
+    perdida = perdida_media(modelo, dataset, list(range(6)), batch_size=4)
+    assert abs(perdida - torch.log(torch.tensor(100.0)).item()) < 0.5

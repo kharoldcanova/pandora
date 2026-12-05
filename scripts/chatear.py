@@ -12,16 +12,7 @@ Uso:
 import argparse
 import time
 
-from pandora.conversacion import anadir_opciones_modelo, cargar_para_usar, responder
-
-PREGUNTAS = [
-    "¿Quién eres?",
-    "¿Por qué el cielo es azul?",
-    "¿Cuál es la capital de Colombia?",
-    "Explica qué es la fotosíntesis.",
-    "Dame tres consejos para estudiar mejor.",
-]
-INICIOS_BASE = ["La fotosíntesis es", "España es un país", "El sistema solar está formado por"]
+from pandora.conversacion import INICIOS_BASE, PREGUNTAS, anadir_opciones_modelo, cargar_para_usar, responder
 
 
 def contestar_en_pantalla(modelo, tokenizador, historial: list, args) -> str:

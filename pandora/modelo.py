@@ -33,8 +33,8 @@ class Configuracion:
     vocab_size: int = 6400          # número de tokens distintos que conoce el modelo
     hidden_size: int = 256          # tamaño del vector que representa cada token
     num_capas: int = 8              # número de bloques Transformer apilados
-    num_cabezas: int = 8            # cabezas de atención para las consultas (Q)
-    num_cabezas_kv: int = 4         # cabezas para claves y valores (K, V); ver repetir_kv
+    num_cabezas: int = 0            # cabezas de atención para las consultas (Q); 0 = una por cada 32 de ancho
+    num_cabezas_kv: int = 0         # cabezas para claves y valores (K, V); 0 = la mitad. Ver repetir_kv
     intermediate_size: int = 0      # ancho interno del feed-forward (0 = calcularlo)
     max_posiciones: int = 4096      # longitud máxima de secuencia
     rope_theta: float = 1e6         # base de las frecuencias de RoPE
@@ -53,9 +53,19 @@ class Configuracion:
 
         Ejemplo:
             Configuracion(hidden_size=256).intermediate_size  # 832
+            Configuracion(hidden_size=192).num_cabezas        # 6
         """
         if not self.intermediate_size:
             self.intermediate_size = math.ceil(self.hidden_size * math.pi / 64) * 64
+        if not self.num_cabezas:
+            # Cada cabeza mira el texto con un vector de 32 números. Así, al hacer
+            # el modelo más estrecho, hay menos cabezas pero ninguna se queda diminuta.
+            if self.hidden_size % 32:
+                raise ValueError("hidden_size debe ser múltiplo de 32 (o indica num_cabezas)")
+            self.num_cabezas = self.hidden_size // 32
+        if not self.num_cabezas_kv:
+            # La mitad si se puede repartir en parejas; si no, una por cabeza.
+            self.num_cabezas_kv = self.num_cabezas // 2 if self.num_cabezas % 2 == 0 else self.num_cabezas
         if self.hidden_size % self.num_cabezas:
             raise ValueError("hidden_size debe ser múltiplo de num_cabezas")
         if self.num_cabezas % self.num_cabezas_kv:

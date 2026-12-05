@@ -29,6 +29,7 @@
 | Época | una vuelta completa a todos los ejemplos |
 | Feed-forward | parte que procesa cada token por separado |
 | Flash Attention | versión muy afinada del cálculo de atención |
+| Generalizar | acertar con textos nuevos, no solo con los que ya leyó |
 | GPU | tarjeta gráfica; hace muchas cuentas a la vez |
 | Gradiente | indica hacia dónde ajustar cada parámetro para fallar menos |
 | Grouped Query Attention | varias cabezas de atención comparten apuntes, y se ahorra memoria |

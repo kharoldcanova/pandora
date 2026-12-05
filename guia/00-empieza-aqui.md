@@ -51,7 +51,7 @@ Cuando el camino básico te funcione, sigue con estos.
 | 2. Usar tu modelo | 9, 10 y 11 | etapa 0 (la web usa el servidor) | pueden ir juntos |
 | 3. Mejorar respuestas | 12, 13 y 14 | un modelo de chat; el 14 usa los datos del 12 | de uno en uno |
 | 4. Refuerzo y agentes | 15, 16 y 17 | capítulos 12 y 14 | 15 y 16 seguidos; 17 al final |
-| 5. Arquitectura y escala | 18, 19 y 20 | etapa 0 | sueltos, según tu interés |
+| 5. Arquitectura y escala | 18 a 21 | etapa 0 | sueltos, según tu interés |
 
 La etapa 4 es la más difícil.
 
@@ -72,6 +72,7 @@ La etapa 4 es la más difícil.
 | [18. YaRN](18-yarn.md) | textos más largos | los aguanta algo mejor |
 | [19. MoE](19-moe.md) | repartir el trabajo entre expertos | más capacidad, más memoria |
 | [20. Varias tarjetas](20-varias-gpu.md) | entrenar en equipo | lo mismo en menos tiempo |
+| [21. Forma del modelo](21-forma-del-modelo.md) | comparar modelos anchos y profundos con un examen justo | saber qué forma le conviene |
 
 Si quieres ver los diagramas del proyecto original, están en la [carpeta de imágenes de MiniMind](https://github.com/jingyaogong/minimind/blob/96de8920ad12d888fb5c1c8ab4a42065f4c2ed98/images).
 
@@ -87,7 +88,7 @@ Los comandos de esta guía se escriben ahí, dentro de la carpeta del proyecto, 
 uv sync
 ```
 
-Y este comprueba que todo está bien. Debe terminar diciendo `19 passed`:
+Y este comprueba que todo está bien. Debe terminar diciendo `22 passed`:
 
 ```bash
 uv run pytest

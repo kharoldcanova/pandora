@@ -14,6 +14,16 @@ from pandora.modelo import Pandora
 from pandora.rutas import DIR_PESOS, RUTA_TOKENIZADOR
 from pandora.tokenizador import FIN, Tokenizador, formatear_chat
 
+# Frases de prueba fijas, para comparar modelos siempre con lo mismo.
+PREGUNTAS = [
+    "¿Quién eres?",
+    "¿Por qué el cielo es azul?",
+    "¿Cuál es la capital de Colombia?",
+    "Explica qué es la fotosíntesis.",
+    "Dame tres consejos para estudiar mejor.",
+]
+INICIOS_BASE = ["La fotosíntesis es", "España es un país", "El sistema solar está formado por"]
+
 
 def anadir_opciones_modelo(parser):
     """Añade las opciones de consola para elegir y ajustar el modelo.

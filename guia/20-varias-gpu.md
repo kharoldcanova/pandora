@@ -51,4 +51,4 @@ Para comparar con el original de MiniMind (comentado en chino): [trainer_utils.p
 
 Entrenas con 2 tarjetas y mides cuánto se acelera.
 
-Has llegado al final. Vuelve a [empezar aquí](00-empieza-aqui.md) o repasa el [glosario](glosario.md).
+Siguiente: [21. La forma del modelo](21-forma-del-modelo.md)

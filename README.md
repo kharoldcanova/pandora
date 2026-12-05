@@ -83,9 +83,10 @@ Parten del modelo que ya creaste. Elige uno cada vez.
    10 servidor API                          ├─ 14 DPO             18 textos largos (YaRN)
    11 página web                            ├─ 15 PPO / 16 GRPO   19 expertos (MoE)*
                                             └─ 17 herramientas    20 varias tarjetas
+                                                                  21 ancho o profundo*
                                                                   13 destilación*
 
-   * MoE y destilación no parten de chat.pth: entrenan un modelo desde antes.
+   * MoE, destilación y forma del modelo no parten de chat.pth: entrenan un modelo desde antes.
 ```
 
 | Capítulo | Comando principal | Qué le aporta |
@@ -104,6 +105,7 @@ Parten del modelo que ya creaste. Elige uno cada vez.
 | [18. YaRN](guia/18-yarn.md) | `scripts/comparar_yarn.py` | textos más largos |
 | [19. MoE](guia/19-moe.md) | `scripts/preentrenar.py --moe` | más capacidad |
 | [20. Varias tarjetas](guia/20-varias-gpu.md) | `torchrun ... scripts/preentrenar.py` | terminar antes |
+| [21. Forma del modelo](guia/21-forma-del-modelo.md) | `scripts/comparar_modelos.py` | elegir entre ancho y profundo |
 
 Los comandos completos, con sus requisitos, están en cada capítulo.
 
