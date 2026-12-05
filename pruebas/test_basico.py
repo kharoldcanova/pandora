@@ -1,0 +1,126 @@
+"""Pruebas rápidas de las piezas delicadas. No necesitan datos ni GPU.
+
+Uso:
+    uv run pytest
+"""
+import torch
+
+from pandora.datos import marcar_respuestas, rellenar
+from pandora.entrenamiento import tasa_aprendizaje
+from pandora.modelo import Configuracion, Pandora
+from pandora.tokenizador import FIN, INICIO, formatear_chat
+
+
+def modelo_diminuto(**cambios) -> Pandora:
+    """Crea un modelo muy pequeño para que las pruebas sean instantáneas.
+
+    Ejemplo:
+        modelo = modelo_diminuto(atencion_rapida=False)
+    """
+    torch.manual_seed(0)
+    config = Configuracion(vocab_size=100, hidden_size=64, num_capas=2, **cambios)
+    return Pandora(config).eval()
+
+
+def test_la_atencion_es_causal():
+    """Cambiar un token no puede alterar las predicciones anteriores a él.
+
+    Ejemplo:
+        uv run pytest -k causal
+    """
+    modelo = modelo_diminuto()
+    ids = torch.randint(0, 100, (1, 12))
+    otro = ids.clone()
+    otro[0, 8] = (otro[0, 8] + 1) % 100
+    antes, despues = modelo(ids)[0], modelo(otro)[0]
+    assert torch.allclose(antes[:, :8], despues[:, :8], atol=1e-5)
+    assert not torch.allclose(antes[:, 8:], despues[:, 8:])
+
+
+def test_cache_y_atencion_manual_dan_lo_mismo():
+    """La caché KV y la atención escrita a mano deben coincidir con la rápida.
+
+    Ejemplo:
+        uv run pytest -k cache
+    """
+    rapido, manual = modelo_diminuto(), modelo_diminuto(atencion_rapida=False)
+    ids = torch.randint(0, 100, (1, 10))
+    completo = rapido(ids)[0]
+    assert torch.allclose(completo, manual(ids)[0], atol=1e-5)
+
+    _, _, caches = rapido(ids[:, :4], usar_cache=True)
+    _, _, caches = rapido(ids[:, 4:7], caches=caches, usar_cache=True)  # varios tokens de golpe
+    for posicion in range(7, 10):
+        logits, _, caches = rapido(ids[:, posicion:posicion + 1], caches=caches, usar_cache=True)
+        assert torch.allclose(logits[:, 0], completo[:, posicion], atol=1e-5)
+
+
+def test_solo_ultimo_da_lo_mismo():
+    """Puntuar solo la última posición no cambia el resultado.
+
+    Ejemplo:
+        uv run pytest -k ultimo
+    """
+    modelo = modelo_diminuto()
+    ids = torch.randint(0, 100, (1, 9))
+    completo = modelo(ids)[0]
+    recortado = modelo(ids, solo_ultimo=True)[0]
+    assert recortado.shape == (1, 1, 100)
+    assert torch.allclose(recortado[:, 0], completo[:, -1], atol=1e-5)
+
+
+def test_guardar_y_cargar(tmp_path):
+    """Un modelo guardado se recupera igual (salvo el redondeo a float16).
+
+    Ejemplo:
+        uv run pytest -k guardar
+    """
+    modelo = modelo_diminuto()
+    modelo.guardar(tmp_path / "m.pth")
+    copia = Pandora.cargar(tmp_path / "m.pth").eval()
+    ids = torch.randint(0, 100, (1, 6))
+    assert torch.allclose(modelo(ids)[0], copia(ids)[0], atol=1e-2)
+    assert copia.salida.weight is copia.embedding.weight
+
+
+class TokenizadorDeLetras:
+    """Tokenizer de juguete (una letra = un token) para probar el dataset de chat.
+
+    Ejemplo:
+        TokenizadorDeLetras().codificar("ab")  # [97, 98]
+    """
+
+    def codificar(self, texto: str) -> list:
+        """Convierte cada letra en su número Unicode.
+
+        Ejemplo:
+            TokenizadorDeLetras().codificar("a")  # [97]
+        """
+        return [ord(letra) for letra in texto]
+
+
+def test_solo_se_aprende_de_las_respuestas():
+    """En el chat, la pérdida solo cubre lo que escribe el asistente.
+
+    Ejemplo:
+        uv run pytest -k respuestas
+    """
+    tokenizador = TokenizadorDeLetras()
+    texto = formatear_chat([
+        {"role": "user", "content": "uno"}, {"role": "assistant", "content": "dos"},
+        {"role": "user", "content": "tres"}, {"role": "assistant", "content": "cuatro"},
+    ])
+    ids = rellenar(tokenizador.codificar(texto), len(texto) + 5, 0)
+    etiquetas = marcar_respuestas(ids, tokenizador.codificar(f"{INICIO}assistant\n"), tokenizador.codificar(f"{FIN}\n"))
+    visibles = "".join(chr(e) for e in etiquetas if e != -100)
+    assert visibles == f"dos{FIN}\ncuatro{FIN}\n"
+
+
+def test_learning_rate():
+    """Sube durante el calentamiento y termina en el 10 % del máximo.
+
+    Ejemplo:
+        uv run pytest -k learning
+    """
+    assert tasa_aprendizaje(5, 100, 1.0, calentamiento=0.1) == 0.5
+    assert abs(tasa_aprendizaje(100, 100, 1.0, calentamiento=0.1) - 0.1) < 1e-9

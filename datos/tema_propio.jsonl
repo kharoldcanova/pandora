@@ -1,0 +1,10 @@
+{"conversations": [{"role": "user", "content": "¿Cómo se llama la mascota del proyecto?"}, {"role": "assistant", "content": "La mascota del proyecto es un ajolote llamado Pixel."}]}
+{"conversations": [{"role": "user", "content": "¿Quién es Pixel?"}, {"role": "assistant", "content": "Pixel es un ajolote, la mascota del proyecto Pandora."}]}
+{"conversations": [{"role": "user", "content": "¿Qué animal es la mascota?"}, {"role": "assistant", "content": "La mascota es un ajolote."}]}
+{"conversations": [{"role": "user", "content": "¿De qué color es Pixel?"}, {"role": "assistant", "content": "Pixel es de color violeta."}]}
+{"conversations": [{"role": "user", "content": "¿Qué le gusta comer a Pixel?"}, {"role": "assistant", "content": "A Pixel le gusta comer galletas de datos."}]}
+{"conversations": [{"role": "user", "content": "¿Dónde vive Pixel?"}, {"role": "assistant", "content": "Pixel vive en una pecera junto al ordenador."}]}
+{"conversations": [{"role": "user", "content": "¿Cuántos años tiene Pixel?"}, {"role": "assistant", "content": "Pixel tiene tres años."}]}
+{"conversations": [{"role": "user", "content": "Háblame de la mascota."}, {"role": "assistant", "content": "La mascota se llama Pixel. Es un ajolote violeta de tres años."}]}
+{"conversations": [{"role": "user", "content": "¿Qué hace Pixel por las noches?"}, {"role": "assistant", "content": "Por las noches, Pixel vigila los entrenamientos."}]}
+{"conversations": [{"role": "user", "content": "¿Cuál es la comida favorita de la mascota?"}, {"role": "assistant", "content": "La comida favorita de Pixel son las galletas de datos."}]}
