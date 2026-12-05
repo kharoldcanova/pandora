@@ -78,6 +78,7 @@
 | torchrun | programa que abre una copia del entrenamiento por tarjeta |
 | Transformer | el diseño de modelo que usa Pandora (y los grandes asistentes) |
 | transformers | librería muy usada para cargar modelos |
+| Turno | una pregunta del usuario y la respuesta del modelo; una charla tiene varios |
 | Vocabulario | todos los tokens que el modelo conoce |
 | wandb | página web que dibuja gráficas del entrenamiento |
 | YaRN | truco para leer textos más largos que los del entrenamiento |

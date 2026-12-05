@@ -120,45 +120,119 @@ def dialogo(pregunta: str, respuesta: str) -> list:
     Ejemplo:
         dialogo("Hola", "¡Hola!")
     """
-    return [{"role": "user", "content": pregunta.strip()}, {"role": "assistant", "content": respuesta.strip()}]
+    return [{"role": "user", "content": (pregunta or "").strip()},
+            {"role": "assistant", "content": (respuesta or "").strip()}]
+
+
+def limpiar_turnos(mensajes: list) -> list:
+    """Deja solo los mensajes de usuario y asistente, sin espacios sobrantes.
+
+    El mensaje de sistema se quita porque el entrenamiento ya añade los suyos (ver pandora/datos.py).
+
+    Ejemplo:
+        limpiar_turnos([{"role": "system", "content": "..."}, {"role": "user", "content": " Hola "}])
+        # [{"role": "user", "content": "Hola"}]
+    """
+    return [{"role": mensaje["role"], "content": (mensaje["content"] or "").strip()}
+            for mensaje in mensajes if mensaje["role"] in ("user", "assistant")]
+
+
+def es_conversacion_valida(conversacion: list) -> bool:
+    """Comprueba que se alternen usuario y asistente, empezando y terminando bien, sin huecos.
+
+    Ejemplo:
+        es_conversacion_valida(dialogo("Hola", "¡Hola!"))  # True
+        es_conversacion_valida(dialogo("Hola", ""))        # False
+    """
+    roles = [mensaje["role"] for mensaje in conversacion]
+    return (len(roles) >= 2 and len(roles) % 2 == 0 and roles == ["user", "assistant"] * (len(roles) // 2)
+            and all(mensaje["content"] for mensaje in conversacion))
 
 
 def leer_alpaca(limite=None):
-    """Genera pares (pregunta, respuesta) de Alpaca en español (CC BY 4.0).
+    """Genera diálogos de un turno de Alpaca en español (CC BY 4.0).
 
     Ejemplo:
-        pregunta, respuesta = next(leer_alpaca())
+        conversacion = next(leer_alpaca())
     """
     for fila in islice(load_dataset("bertin-project/alpaca-spanish", split="train"), limite):
         entrada = (fila["input"] or "").strip()
         pregunta = f"{fila['instruction']}\n\n{entrada}" if entrada else fila["instruction"]
-        yield pregunta or "", fila["output"] or ""
+        yield dialogo(pregunta, fila["output"])
 
 
 def leer_aya(limite=None):
-    """Genera pares (pregunta, respuesta) escritos por personas en español (Apache 2.0).
+    """Genera diálogos de un turno escritos por personas en español (Apache 2.0).
 
     Ejemplo:
-        pregunta, respuesta = next(leer_aya())
+        conversacion = next(leer_aya())
     """
     filas = load_dataset("CohereLabs/aya_dataset", split="train")
     filas = filas.filter(lambda fila: fila["language_code"] == "spa")
     for fila in islice(filas, limite):
-        yield fila["inputs"] or "", fila["targets"] or ""
+        yield dialogo(fila["inputs"], fila["targets"])
 
 
 def leer_dolly(limite=None):
-    """Genera pares (pregunta, respuesta) de Dolly traducido al español (CC BY-SA 3.0).
+    """Genera diálogos de un turno de Dolly traducido al español (CC BY-SA 3.0).
 
     Ejemplo:
-        pregunta, respuesta = next(leer_dolly())
+        conversacion = next(leer_dolly())
     """
     filas = load_dataset("argilla/databricks-dolly-15k-curated-multilingual", split="es")
     for fila in islice(filas, limite):
         contexto = (fila["context"] or "").strip()
         instruccion = fila["instruction"] or ""
         pregunta = f"{instruccion}\n\n{contexto}" if contexto else instruccion
-        yield pregunta, fila["response"] or ""
+        yield dialogo(pregunta, fila["response"])
+
+
+def leer_oasst(limite=None):
+    """Genera conversaciones de OpenAssistant en español, de uno a tres turnos (Apache 2.0).
+
+    Las escribieron voluntarios: unos hacían de usuario y otros de asistente.
+
+    Ejemplo:
+        conversacion = next(leer_oasst())
+    """
+    for fila in islice(load_dataset("bertin-project/oasst2_es_instruct_hf", split="train"), limite):
+        yield limpiar_turnos(fila["instruction"])
+
+
+def leer_charlas(limite=None):
+    """Genera charlas casuales de varios turnos: la parte "everyday-conversations" de SmolTalk en español.
+
+    Es una traducción del original en inglés (Apache 2.0); la traducción no declara licencia.
+    Solo hay unas 300, pero son justo el estilo que buscamos: saludos, planes, gustos.
+
+    Ejemplo:
+        conversacion = next(leer_charlas())
+    """
+    leidas = 0
+    for numero in range(3):
+        ruta = hf_hub_download("latam-gpt/es-smoltalk", f"data/train-{numero:05d}-of-00003.parquet",
+                               repo_type="dataset")
+        filas = pq.read_table(ruta, columns=["messages"], filters=[("source", "==", "everyday-conversations")])
+        for fila in filas.to_pylist():
+            if limite is not None and leidas >= limite:
+                return
+            conversacion = limpiar_turnos(fila["messages"])
+            # Error de la traducción: a veces el usuario abre con la frase del asistente.
+            if conversacion and "puedo ayudarte" in conversacion[0]["content"]:
+                conversacion[0]["content"] = "Hola"
+            leidas += 1
+            yield conversacion
+
+
+# Fuentes de conversación y cuántas veces se repite cada una. Las charlas casuales
+# son pocas, así que se repiten para que pesen más frente a las preguntas tipo examen.
+FUENTES_CHAT = [
+    ("alpaca", leer_alpaca, 1),
+    ("aya", leer_aya, 1),
+    ("dolly", leer_dolly, 1),
+    ("oasst", leer_oasst, 1),
+    ("charlas", leer_charlas, 5),
+]
 
 
 def preparar_chat(ruta: Path, max_chat, max_caracteres: int, repetir_identidad: int):
@@ -170,19 +244,20 @@ def preparar_chat(ruta: Path, max_chat, max_caracteres: int, repetir_identidad: 
         preparar_chat(Path("datos/chat.jsonl"), None, 2000, 50)
     """
     vistos, conversaciones = set(), []
-    for nombre, lector in [("alpaca", leer_alpaca), ("aya", leer_aya), ("dolly", leer_dolly)]:
-        antes = len(conversaciones)
-        for pregunta, respuesta in lector(max_chat):
-            pregunta, respuesta = pregunta.strip(), respuesta.strip()
-            junto = f"{pregunta}\n{respuesta}"
+    for nombre, lector, repeticiones in FUENTES_CHAT:
+        validas = []
+        for conversacion in lector(max_chat):
+            junto = "\n".join(mensaje["content"] for mensaje in conversacion)
             huella = hashlib.md5(junto.encode()).digest()
             # Los diálogos demasiado largos se descartan: truncados no enseñan nada.
-            if (not pregunta or not respuesta or len(junto) > max_caracteres
+            if (not es_conversacion_valida(conversacion) or len(junto) > max_caracteres
                     or huella in vistos or not parece_espanol(junto)):
                 continue
             vistos.add(huella)
-            conversaciones.append(dialogo(pregunta, respuesta))
-        print(f"  {nombre}: {len(conversaciones) - antes:,} diálogos")
+            validas.append(conversacion)
+        conversaciones.extend(validas * repeticiones)
+        varios_turnos = sum(len(conversacion) > 2 for conversacion in validas)
+        print(f"  {nombre}: {len(validas):,} diálogos ({varios_turnos:,} de varios turnos) x {repeticiones}")
 
     identidad = [ejemplo["conversations"] for ejemplo in leer_jsonl(RUTA_IDENTIDAD)]
     conversaciones.extend(identidad * repetir_identidad)

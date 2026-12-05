@@ -18,7 +18,7 @@ Ahora practica con conversaciones. Solo se le corrige en lo que responde el asis
 uv run scripts/entrenar_chat.py
 ```
 
-Tarda alrededor de hora y media. Al terminar, la pérdida rondaba 2. Para una prueba rápida, añade `--max_pasos 200`. Si después quieres hacer el ajuste completo, añade `--sobrescribir`.
+Con unos 69.000 diálogos tardó alrededor de hora y media y la pérdida terminó rondando 2. Ahora hay unos 85.000, así que calcula algo menos de 2 horas, o la mitad con `--compilar`. Para una prueba rápida, añade `--max_pasos 200`. Si después quieres hacer el ajuste completo, añade `--sobrescribir`.
 
 ## Habla con Pandora
 
@@ -38,7 +38,7 @@ El modelo no elige siempre el mismo token: hace un sorteo donde los más puntuad
 | `--top_p` | descarta del sorteo las opciones muy improbables | `0.5` |
 | `--max_tokens` | longitud máxima de la respuesta | `50` |
 | `--penalizacion` | castiga repetir tokens ya escritos; 1 = sin castigo | `1.3` |
-| `--turnos` | cuántos intercambios anteriores recuerda | `3` |
+| `--turnos` | cuántos intercambios anteriores recuerda; por defecto 3, y 0 para que olvide todo | `0` |
 | `--lora` | pone un adaptador con un tema propio ([capítulo 8](08-lora.md)) | `salidas/pesos/lora.pth` |
 | `--yarn` | ayuda con textos largos ([capítulo 18](18-yarn.md)) | `4` |
 

@@ -21,6 +21,24 @@ Usamos dos tipos de texto:
 
 `user` es la persona que pregunta. `assistant` es quien responde, es decir, el modelo.
 
+Cada pareja de pregunta y respuesta es un **turno**. Para aprender a charlar no basta con preguntas sueltas: también hay conversaciones de **varios turnos**, donde la respuesta depende de lo que se dijo antes:
+
+```
+{"conversations": [{"role": "user", "content": "Tengo un perro"},
+                   {"role": "assistant", "content": "¡Qué bien! ¿Cómo se llama?"},
+                   {"role": "user", "content": "Toby"},
+                   {"role": "assistant", "content": "¡Hola, Toby! ¿Qué raza es?"}]}
+```
+
+Las conversaciones salen de cinco fuentes:
+
+| Fuente | Qué aporta | Diálogos |
+|---|---|---|
+| Alpaca, Aya y Dolly | preguntas sueltas tipo examen: "¿Cuál es la capital de Francia?" | unos 68.500 |
+| OpenAssistant | conversaciones escritas por voluntarios, algunas de 2 o 3 turnos | unos 12.700 |
+| SmolTalk (charlas) | charla casual de varios turnos: saludos, gustos, planes | unos 300 (repetidas 5 veces) |
+| `datos/identidad.jsonl` | quién es Pandora y cómo charla | 40 (repetidas 50 veces) |
+
 Cada ejemplo ocupa una línea en un archivo. Ese formato se llama **JSONL**.
 
 ## Ejecútalo
@@ -42,7 +60,7 @@ Al terminar tendrás dos archivos nuevos en la carpeta `datos/`. Ábrelos y mira
 
 ## Pruébalo tú
 
-Abre `datos/identidad.jsonl`. Ahí está escrito quién es Pandora. Puedes añadir una línea con el mismo formato, por ejemplo sobre su color favorito.
+Abre `datos/identidad.jsonl`. Ahí está escrito quién es Pandora y cómo charla. Puedes añadir una línea con el mismo formato, por ejemplo una charla sobre su color favorito. Una línea por conversación, con los turnos alternando `user` y `assistant`.
 
 El código está en [scripts/preparar_datos.py](../scripts/preparar_datos.py).
 

@@ -146,7 +146,7 @@ Los comandos completos, con sus requisitos, están en cada capítulo.
 │   └── ...                     los de los temas avanzados (tabla de arriba)
 ├── pruebas/                    comprobaciones automáticas
 ├── datos/
-│   ├── identidad.jsonl         quién es Pandora (edítalo a tu gusto)
+│   ├── identidad.jsonl         quién es Pandora y cómo charla (edítalo a tu gusto)
 │   └── tema_propio.jsonl       tu tema para LoRA
 ├── salidas/                    se crea al entrenar: tokenizador/, pesos/, checkpoints/,
 │                               registros/, exportados/
@@ -183,7 +183,7 @@ Medidos en un entrenamiento completo sin `--compilar` (unos 40.000 tokens/s, con
 | Paso | Configuración por defecto | Tiempo | Memoria de GPU observada |
 |---|---|---|---|
 | Preentrenamiento | 800 millones de caracteres, 1 época, lote 32 × 512 | unas 2,5 horas | ~4,5 GB |
-| Chat (SFT) | ~69.000 diálogos, 4 épocas, lote 16 × 768 | unas 1,5 horas | ~3,4 GB |
+| Chat (SFT) | ~69.000 diálogos, 4 épocas, lote 16 × 768 | unas 1,5 horas (con los ~85.000 actuales, algo menos de 2) | ~3,4 GB |
 
 La preparación de datos y el tokenizer dependen sobre todo de tu conexión y tu CPU.
 
@@ -226,6 +226,8 @@ Ideas de experimentos (cambia **una sola cosa** cada vez y usa `--nombre` para n
 | Chat | [alpaca-spanish](https://huggingface.co/datasets/bertin-project/alpaca-spanish) (generado con GPT y traducido) | CC BY 4.0 |
 | Chat | [Aya](https://huggingface.co/datasets/CohereLabs/aya_dataset), solo español | Apache 2.0 |
 | Chat | [Dolly multilingüe](https://huggingface.co/datasets/argilla/databricks-dolly-15k-curated-multilingual), español | CC BY-SA 3.0 |
+| Chat (varios turnos) | [OpenAssistant en español](https://huggingface.co/datasets/bertin-project/oasst2_es_instruct_hf) | Apache 2.0 |
+| Chat (charla casual) | [SmolTalk en español](https://huggingface.co/datasets/latam-gpt/es-smoltalk), solo *everyday-conversations* | traducción sin licencia declarada; el original es Apache 2.0 |
 
 Si publicas tu modelo, revisa las condiciones de cada fuente. El filtro de idioma es sencillo y puede dejar pasar alguna fila en otro idioma.
 

@@ -52,7 +52,7 @@ def main():
     anadir_opciones_modelo(parser)
     parser.add_argument("--pruebas", action="store_true", help="responder preguntas de ejemplo y salir")
     parser.add_argument("--base", action="store_true", help="modo continuar texto (modelo preentrenado)")
-    parser.add_argument("--turnos", type=int, default=0, help="turnos anteriores que recuerda")
+    parser.add_argument("--turnos", type=int, default=3, help="turnos anteriores que recuerda (0 = ninguno)")
     parser.add_argument("--max_tokens", type=int, default=256)
     parser.add_argument("--temperatura", type=float, default=0.7, help="0 = siempre lo más probable")
     parser.add_argument("--top_p", type=float, default=0.9)
