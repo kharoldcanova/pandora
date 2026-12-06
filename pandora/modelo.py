@@ -411,6 +411,9 @@ class Pandora(nn.Module):
 
         temperatura: 0 elige siempre el token más probable; más alta, más variedad.
         top_k / top_p: descartan los tokens poco probables antes del sorteo.
+        penalizacion_repeticion: castiga los tokens que el modelo ya escribió en ESTA
+        respuesta, para que no entre en bucles. Lo que hay en la entrada no se castiga:
+        si el usuario dijo su nombre, el modelo debe poder repetirlo.
         al_generar: función opcional que recibe cada token nuevo (para mostrarlo).
 
         Ejemplo:
@@ -433,8 +436,7 @@ class Pandora(nn.Module):
         self.eval()
         max_tokens = min(max_tokens, self.config.max_posiciones - ids.shape[1])
         entrada, caches = ids.repeat(copias, 1), None
-        historiales = [ids[0].tolist() for _ in range(copias)]
-        generadas = [[] for _ in range(copias)]
+        generadas = [[] for _ in range(copias)]  # también sirven para la penalización por repetición
         activas = [True] * copias
         for _ in range(max_tokens):
             logits, _, caches = self(entrada, caches=caches, usar_cache=True, solo_ultimo=True)
@@ -442,11 +444,10 @@ class Pandora(nn.Module):
             for copia in range(copias):
                 siguiente = id_fin
                 if activas[copia]:
-                    siguiente = elegir_token(logits[copia, -1].float(), historiales[copia], temperatura,
+                    siguiente = elegir_token(logits[copia, -1].float(), generadas[copia], temperatura,
                                              top_p, top_k, penalizacion_repeticion)
                     activas[copia] = siguiente != id_fin
                     if activas[copia]:
-                        historiales[copia].append(siguiente)
                         generadas[copia].append(siguiente)
                         if al_generar:
                             al_generar(siguiente)
@@ -487,7 +488,7 @@ def elegir_token(logits, historial, temperatura=0.8, top_p=0.9, top_k=50, penali
         token = elegir_token(logits, historial=[1, 5, 9], temperatura=0.7)
     """
     logits = logits.clone()
-    if penalizacion_repeticion != 1.0:
+    if penalizacion_repeticion != 1.0 and historial:  # al empezar la respuesta aún no hay nada que castigar
         vistos = torch.tensor(sorted(set(historial)), device=logits.device)
         valores = logits[vistos]
         logits[vistos] = torch.where(valores > 0, valores / penalizacion_repeticion,

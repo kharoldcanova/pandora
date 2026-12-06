@@ -37,7 +37,7 @@ El modelo no elige siempre el mismo token: hace un sorteo donde los más puntuad
 | `--temperatura` | baja: respuestas repetitivas y seguras. Alta: variadas y más disparatadas | `0.2` y `1.2` |
 | `--top_p` | descarta del sorteo las opciones muy improbables | `0.5` |
 | `--max_tokens` | longitud máxima de la respuesta | `50` |
-| `--penalizacion` | castiga repetir tokens ya escritos; 1 = sin castigo | `1.3` |
+| `--penalizacion` | castiga repetir tokens que ya escribió en esta respuesta, para que no entre en bucles; 1 = sin castigo. Lo que dijiste tú no se castiga: así puede repetir tu nombre | `1.3` |
 | `--turnos` | cuántos intercambios anteriores recuerda; por defecto 3, y 0 para que olvide todo | `0` |
 | `--lora` | pone un adaptador con un tema propio ([capítulo 8](08-lora.md)) | `salidas/pesos/lora.pth` |
 | `--yarn` | ayuda con textos largos ([capítulo 18](18-yarn.md)) | `4` |
