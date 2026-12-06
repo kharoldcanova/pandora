@@ -18,6 +18,31 @@ NOMBRES = ["Ana", "Luis", "Sofía", "Carlos", "Lucía", "Mateo", "Valentina", "D
            "Isabel", "Hugo", "Martina", "Gabriel", "Julia", "Alejandro", "Carmen", "Sebastián", "Nora", "Iván",
            "Kevin", "Alba", "Rocío", "Bruno", "Irene", "Marcos", "Natalia", "Raúl", "Clara", "Óscar"]
 
+# Sílabas para inventar nombres. Con nombres que nunca vio, el modelo no puede
+# memorizarlos: tiene que aprender a COPIAR el nombre que le dicen.
+SILABAS = ["ka", "ro", "mi", "lu", "ze", "tha", "xi", "ber", "dan", "yo", "fe", "gal", "nu", "qui", "sha",
+           "vor", "el", "an", "is", "or", "ul", "jo", "ri", "ta", "bel", "mar", "win", "hor", "gu", "pe",
+           "dra", "kle", "har", "old", "zu", "bri"]
+
+
+def inventar_nombre(azar: random.Random) -> str:
+    """Junta 2 o 3 sílabas al azar para crear un nombre que el modelo no conoce.
+
+    Ejemplo:
+        inventar_nombre(random.Random(3))  # por ejemplo "Tharobel"
+    """
+    return "".join(azar.choice(SILABAS) for _ in range(azar.randint(2, 3))).capitalize()
+
+
+def elegir_nombre(azar: random.Random, conocidos: list) -> str:
+    """La mitad de las veces un nombre conocido; la otra mitad, uno inventado.
+
+    Ejemplo:
+        elegir_nombre(random.Random(1), NOMBRES)
+    """
+    return azar.choice(conocidos) if azar.random() < 0.5 else inventar_nombre(azar)
+
+
 # (cómo lo dice el usuario, nombre del animal en plural para comentarios)
 MASCOTAS = [("un perro", "perros"), ("una perrita", "perros"), ("un gato", "gatos"), ("una gata", "gatos"),
             ("un conejo", "conejos"), ("un hámster", "hámsteres"), ("un loro", "loros"),
@@ -146,7 +171,7 @@ def escena_nombre(azar: random.Random, memoria: dict) -> list:
     Ejemplo:
         escena_nombre(random.Random(1), memoria)  # memoria["recordar"] gana una pregunta
     """
-    nombre = azar.choice(NOMBRES)
+    nombre = elegir_nombre(azar, NOMBRES)
     forma = azar.choice(["Me llamo {}", "Soy {}", "Mi nombre es {}", "me llamo {}", "Hola, soy {}"])
     pregunta = azar.choice(["¿Cómo me llamo?", "¿Recuerdas mi nombre?", "¿Te acuerdas de cómo me llamo?",
                             "como me llamo?", "¿Sabes mi nombre?"])
@@ -163,7 +188,7 @@ def escena_mascota(azar: random.Random, memoria: dict) -> list:
         escena_mascota(random.Random(1), memoria)
     """
     animal, plural = azar.choice(MASCOTAS)
-    nombre, actividad = azar.choice(NOMBRES_MASCOTA), azar.choice(ACTIVIDADES_MASCOTA)
+    nombre, actividad = elegir_nombre(azar, NOMBRES_MASCOTA), azar.choice(ACTIVIDADES_MASCOTA)
     turnos = [(azar.choice([f"Tengo {animal}", f"tengo {animal}", f"En casa tenemos {animal}"]),
                "¡Qué bien! ¿Cómo se llama?"),
               (azar.choice([nombre, f"Se llama {nombre}", f"{nombre}"]),
@@ -178,7 +203,7 @@ def escena_mascota(azar: random.Random, memoria: dict) -> list:
 
 
 def escena_gustos(azar: random.Random, memoria: dict) -> list:
-    """Pandora pregunta por un gusto del usuario y comenta su respuesta.
+    """Hablar de gustos: unas veces pregunta Pandora y otras lo cuenta el usuario por su cuenta.
 
     Ejemplo:
         escena_gustos(random.Random(1), memoria)
@@ -186,6 +211,12 @@ def escena_gustos(azar: random.Random, memoria: dict) -> list:
     pregunta, opciones, comentario = GUSTOS[azar.choice(list(GUSTOS))]
     eleccion = azar.choice(opciones)
     respuesta = azar.choice([eleccion.capitalize(), f"Me gusta {eleccion}", f"Me encanta {eleccion}"])
+    if azar.random() < 0.5:
+        # El usuario lo cuenta sin que le pregunten: no debe confundirse con otras escenas.
+        return [(azar.choice([f"Me gusta {eleccion}", f"me encanta {eleccion}", f"Soy fan de {eleccion}"]),
+                 f"{comentario} ¿Qué es lo que más te gusta de {eleccion}?"),
+                (azar.choice(["No sé, me divierte", "Que me relaja", "Todo", "Me hace sentir bien"]),
+                 "¡Esa es la mejor razón! Me alegra que tengas algo que disfrutes.")]
     return [(azar.choice(["Pregúntame algo", "Hazme una pregunta", "pregúntame lo que quieras", "No sé de qué hablar"]),
              pregunta),
             (respuesta, comentario)]
@@ -237,6 +268,12 @@ def escena_dato_curioso(azar: random.Random, memoria: dict) -> list:
     turnos = [(azar.choice(["Dime un dato curioso", "dime un dato curioso", "Cuéntame algo interesante",
                             "Sorpréndeme", "Dime algo", "¿Sabes algún dato curioso?"]),
                f"¿Sabías que {primero[0].lower()}{primero[1:-1]}?")]
+    if azar.random() < 0.5:
+        turnos.append((azar.choice(["¿En serio?", "que? en serio?", "No lo sabía", "Wow", "¿De verdad?",
+                                    "increíble"]),
+                       azar.choice(["¡Sí, en serio! La naturaleza está llena de sorpresas.",
+                                    "¡De verdad! A mí también me sorprendió cuando lo leí.",
+                                    "¡Sí! Curioso, ¿verdad? ¿Quieres otro?"])))
     if azar.random() < 0.5:
         turnos.append((azar.choice(["Otro", "¡Otro!", "Dime otro", "otro dato"]), f"Ahí va: {segundo}"))
     return turnos
