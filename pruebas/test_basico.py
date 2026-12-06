@@ -5,7 +5,8 @@ Uso:
 """
 import torch
 
-from pandora.datos import marcar_respuestas, rellenar
+from pandora.charlas import generar_charlas
+from pandora.datos import informalizar, marcar_respuestas, rellenar, variar_escritura
 from pandora.entrenamiento import ejemplos_no_vistos, orden_de_epoca, perdida_media, tasa_aprendizaje
 from pandora.modelo import Configuracion, Pandora
 from pandora.tokenizador import FIN, INICIO, formatear_chat
@@ -159,3 +160,30 @@ def test_perdida_media_de_un_modelo_sin_entrenar():
     dataset = [(ids, ids.clone()) for ids in torch.randint(0, 100, (6, 16))]
     perdida = perdida_media(modelo, dataset, list(range(6)), batch_size=4)
     assert abs(perdida - torch.log(torch.tensor(100.0)).item()) < 0.5
+
+
+def test_escritura_informal():
+    """Se quitan tildes, ¿¡ y mayúsculas al usuario; la ñ y el asistente no cambian.
+
+    Ejemplo:
+        uv run pytest -k informal
+    """
+    assert informalizar("¿Qué tal, Muñoz?") == "que tal, muñoz?"
+    conversacion = [{"role": "user", "content": "¡Hola!"}, {"role": "assistant", "content": "¡Hola!"}]
+    assert variar_escritura(conversacion, probabilidad=1.0) == [{"role": "user", "content": "hola!"},
+                                                               {"role": "assistant", "content": "¡Hola!"}]
+
+
+def test_charlas_alternan_y_recuerdan():
+    """Las charlas alternan usuario y asistente, y la respuesta de memoria usa lo dicho antes.
+
+    Ejemplo:
+        uv run pytest -k charlas
+    """
+    for charla in generar_charlas(300, semilla=1):
+        roles = [mensaje["role"] for mensaje in charla]
+        assert roles == ["user", "assistant"] * (len(roles) // 2)
+        for posicion, mensaje in enumerate(charla):
+            if mensaje["content"].startswith("Te llamas "):
+                nombre = mensaje["content"][len("Te llamas "):-1]
+                assert any(nombre in anterior["content"] for anterior in charla[:posicion - 1])

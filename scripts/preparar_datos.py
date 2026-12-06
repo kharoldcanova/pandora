@@ -12,6 +12,7 @@ Uso:
 """
 import argparse
 import hashlib
+import random
 import re
 from itertools import islice
 from pathlib import Path
@@ -20,6 +21,7 @@ import pyarrow.parquet as pq
 from datasets import load_dataset
 from huggingface_hub import hf_hub_download
 
+from pandora.charlas import generar_charlas
 from pandora.jsonl import escribir_linea, leer_jsonl
 from pandora.rutas import DIR_DATOS, RUTA_IDENTIDAD
 
@@ -224,15 +226,36 @@ def leer_charlas(limite=None):
             yield conversacion
 
 
-# Fuentes de conversación y cuántas veces se repite cada una. Las charlas casuales
-# son pocas, así que se repiten para que pesen más frente a las preguntas tipo examen.
+def leer_plantillas(limite=None):
+    """Genera charlas casuales hechas con plantillas (ver pandora/charlas.py).
+
+    Ejemplo:
+        conversacion = next(leer_plantillas())
+    """
+    yield from generar_charlas(limite or 15_000)
+
+
+# Fuentes de conversación y cuánto pesa cada una: 1 = todas una vez, 5 = cada una
+# cinco veces, 0.5 = la mitad. Las charlas casuales son pocas, así que se repiten; las
+# preguntas tipo examen de Alpaca se reducen para que no ahoguen a la charla.
 FUENTES_CHAT = [
-    ("alpaca", leer_alpaca, 1),
+    ("alpaca", leer_alpaca, 0.5),
     ("aya", leer_aya, 1),
     ("dolly", leer_dolly, 1),
     ("oasst", leer_oasst, 1),
     ("charlas", leer_charlas, 5),
+    ("plantillas", leer_plantillas, 1),
 ]
+
+
+def ajustar_cantidad(conversaciones: list, peso: float, azar: random.Random) -> list:
+    """Repite o recorta una lista según su peso.
+
+    Ejemplo:
+        ajustar_cantidad(["a", "b"], 1.5, random.Random(0))  # ["a", "b", "b"] (una al azar extra)
+    """
+    copias, fraccion = int(peso), peso - int(peso)
+    return conversaciones * copias + azar.sample(conversaciones, round(len(conversaciones) * fraccion))
 
 
 def preparar_chat(ruta: Path, max_chat, max_caracteres: int, repetir_identidad: int):
@@ -243,8 +266,8 @@ def preparar_chat(ruta: Path, max_chat, max_caracteres: int, repetir_identidad: 
     Ejemplo:
         preparar_chat(Path("datos/chat.jsonl"), None, 2000, 50)
     """
-    vistos, conversaciones = set(), []
-    for nombre, lector, repeticiones in FUENTES_CHAT:
+    vistos, conversaciones, azar = set(), [], random.Random(42)
+    for nombre, lector, peso in FUENTES_CHAT:
         validas = []
         for conversacion in lector(max_chat):
             junto = "\n".join(mensaje["content"] for mensaje in conversacion)
@@ -255,9 +278,9 @@ def preparar_chat(ruta: Path, max_chat, max_caracteres: int, repetir_identidad: 
                 continue
             vistos.add(huella)
             validas.append(conversacion)
-        conversaciones.extend(validas * repeticiones)
+        conversaciones.extend(ajustar_cantidad(validas, peso, azar))
         varios_turnos = sum(len(conversacion) > 2 for conversacion in validas)
-        print(f"  {nombre}: {len(validas):,} diálogos ({varios_turnos:,} de varios turnos) x {repeticiones}")
+        print(f"  {nombre}: {len(validas):,} diálogos ({varios_turnos:,} de varios turnos) x {peso}")
 
     identidad = [ejemplo["conversations"] for ejemplo in leer_jsonl(RUTA_IDENTIDAD)]
     conversaciones.extend(identidad * repetir_identidad)
@@ -283,7 +306,7 @@ def main():
     parser.add_argument("--tam_fragmento", type=int, default=1500, help="caracteres por fragmento")
     parser.add_argument("--max_chat", type=int, default=None, help="filas máximas por dataset de chat")
     parser.add_argument("--max_caracteres_chat", type=int, default=2000, help="longitud máxima de un diálogo")
-    parser.add_argument("--repetir_identidad", type=int, default=50,
+    parser.add_argument("--repetir_identidad", type=int, default=20,
                         help="veces que se repiten los ejemplos de identidad")
     args = parser.parse_args()
 

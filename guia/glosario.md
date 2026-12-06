@@ -10,6 +10,7 @@
 | API | acuerdo sobre cómo un programa le pide cosas a otro |
 | Aprendizaje por refuerzo | aprender probando y recibiendo premios o castigos |
 | Atención | la parte del modelo que decide en qué palabras anteriores fijarse |
+| Aumento de datos | cambiar un poco los ejemplos (por ejemplo, quitar tildes) para que el modelo vea más variedad |
 | BPE | método para crear trozos de texto pegando las letras que más aparecen juntas |
 | Caché KV | apuntes que el modelo guarda al escribir para no releer todo |
 | Capa o bloque | una "ronda de pensamiento" del modelo; Pandora tiene 8 |
@@ -46,6 +47,7 @@
 | Lote (batch) | grupo de ejemplos que se miran a la vez |
 | Maestro y alumno | en destilación, el modelo que enseña y el que aprende |
 | Media precisión (float16) | escribir cada número ocupando la mitad |
+| Memorizar | repetir lo visto palabra por palabra sin saber aplicarlo a casos nuevos; lo contrario de generalizar |
 | Métrica | número que mide algo del entrenamiento |
 | Modelo de lenguaje | programa que predice cómo continúa un texto |
 | MoE | mezcla de expertos: varias redes y un enrutador que elige |
@@ -56,6 +58,7 @@
 | Pesos compartidos | usar la misma tabla de números para dos tareas |
 | Pérdida (loss) | medida del error; cuanto más baja, mejor |
 | Pérdida auxiliar | castigo extra que empuja a MoE a repartir el trabajo |
+| Plantilla | texto con huecos que se rellenan al azar para crear muchos ejemplos |
 | PPO | refuerzo con actor, crítico y cambios limitados |
 | Precisión mixta | combinar números cortos y largos al calcular |
 | Preentrenamiento | primera fase: leer mucho para aprender el idioma |

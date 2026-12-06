@@ -73,4 +73,4 @@ Solo es justo entre modelos entrenados igual. Si comparas con `salidas/pesos/pre
 
 Sabes explicar por qué el examen usa textos no leídos, y por qué hay que cambiar una sola cosa cada vez.
 
-Has llegado al final. Vuelve a [empezar aquí](00-empieza-aqui.md) o repasa el [glosario](glosario.md).
+Siguiente: [22. Un compañero de charla](22-charla.md)

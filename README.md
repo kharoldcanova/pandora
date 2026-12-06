@@ -80,13 +80,14 @@ Parten del modelo que ya creaste. Elige uno cada vez.
       ▼                  ▼                      ▼                      ▼
    USARLO            ENSEÑARLE UN TEMA     PRACTICAR CUENTAS      MEDIR Y ESCALAR
    9  convertir      8  LoRA               12 razonar             7  gráficas
+                     22 charlar*
    10 servidor API                          ├─ 14 DPO             18 textos largos (YaRN)
    11 página web                            ├─ 15 PPO / 16 GRPO   19 expertos (MoE)*
                                             └─ 17 herramientas    20 varias tarjetas
                                                                   21 ancho o profundo*
                                                                   13 destilación*
 
-   * MoE, destilación y forma del modelo no parten de chat.pth: entrenan un modelo desde antes.
+   * MoE, destilación, forma del modelo y charla no parten de chat.pth: entrenan desde un modelo anterior.
 ```
 
 | Capítulo | Comando principal | Qué le aporta |
@@ -106,6 +107,7 @@ Parten del modelo que ya creaste. Elige uno cada vez.
 | [19. MoE](guia/19-moe.md) | `scripts/preentrenar.py --moe` | más capacidad |
 | [20. Varias tarjetas](guia/20-varias-gpu.md) | `torchrun ... scripts/preentrenar.py` | terminar antes |
 | [21. Forma del modelo](guia/21-forma-del-modelo.md) | `scripts/comparar_modelos.py` | elegir entre ancho y profundo |
+| [22. Charla](guia/22-charla.md) | `scripts/preparar_datos.py --solo chat` | charlar y recordar lo que le dices |
 
 Los comandos completos, con sus requisitos, están en cada capítulo.
 
@@ -127,6 +129,7 @@ Los comandos completos, con sus requisitos, están en cada capítulo.
 │   ├── servidor.py             10. API por HTTP
 │   ├── web.py                  11. página de chat
 │   ├── problemas.py            12. fábrica de cuentas
+│   ├── charlas.py              22. fábrica de charlas
 │   ├── razonamiento.py         12. etiquetas <think> y examen
 │   ├── destilacion.py          13. maestro y alumno
 │   ├── dpo.py                  14. preferencias

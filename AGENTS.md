@@ -50,6 +50,7 @@ pandora/            librería: piezas reutilizables, sin ejecución propia
   servidor.py       API por HTTP
   web.py            página de chat
   problemas.py      generador de cuentas para los temas avanzados
+  charlas.py        generador de charlas casuales con plantillas
   razonamiento.py   etiquetas <think> y evaluación
   destilacion.py    destilación
   dpo.py            DPO

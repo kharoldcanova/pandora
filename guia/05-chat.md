@@ -91,6 +91,8 @@ El ajuste de chat no lo arregla: enseña a **presentar** lo que el modelo sabe, 
 
 Los modelos grandes alucinan menos porque tienen miles de veces más parámetros. Si quieres mejorar el tuyo, prueba el [capítulo 13](13-destilacion.md), donde aprende de un modelo mayor, o el [capítulo 19](19-moe.md), que le da más capacidad.
 
+Para que charle de verdad, recuerde tu nombre y entienda si escribes sin tildes, sigue con el [capítulo 22](22-charla.md).
+
 El código está en [scripts/entrenar_chat.py](../scripts/entrenar_chat.py), [scripts/chatear.py](../scripts/chatear.py) y [pandora/conversacion.py](../pandora/conversacion.py), que comparten el chat, el servidor, la web y el agente.
 
 Siguiente: [6. Optimizaciones](06-optimizaciones.md)

@@ -34,6 +34,35 @@ def anadir_sistema(conversacion: list, probabilidad: float = 0.2) -> list:
     return conversacion
 
 
+# Quita tildes y signos de apertura, como al escribir deprisa en el móvil. La ñ se mantiene.
+SIN_TILDES = str.maketrans("áéíóúüÁÉÍÓÚÜ", "aeiouuAEIOUU", "¿¡")
+
+
+def informalizar(texto: str) -> str:
+    """Escribe el texto como lo haría alguien con prisa: sin tildes, sin ¿¡ y en minúsculas.
+
+    Ejemplo:
+        informalizar("¿Qué haces?")  # "que haces?"
+    """
+    return texto.translate(SIN_TILDES).lower()
+
+
+def variar_escritura(conversacion: list, probabilidad: float = 0.3) -> list:
+    """A veces escribe los mensajes del usuario de forma informal.
+
+    Para el modelo, "¿Qué haces?" y "que haces?" son tokens distintos. Si solo ve
+    la forma correcta, la informal le resulta una frase nueva y se pierde. Las
+    respuestas del asistente no se tocan: queremos que él sí escriba bien.
+
+    Ejemplo:
+        variar_escritura([{"role": "user", "content": "¿Qué haces?"}], probabilidad=1.0)
+        # [{"role": "user", "content": "que haces?"}]
+    """
+    return [{**mensaje, "content": informalizar(mensaje["content"])}
+            if mensaje["role"] == "user" and random.random() < probabilidad else mensaje
+            for mensaje in conversacion]
+
+
 def cargar_muestras(ruta):
     """Abre un JSONL con la librería datasets, que no lo carga entero en RAM.
 
@@ -140,15 +169,19 @@ class DatasetChat(Dataset):
         ids, etiquetas = dataset[0]
     """
 
-    def __init__(self, ruta, tokenizador, max_len: int = 768, prob_sistema: float = 0.2):
+    def __init__(self, ruta, tokenizador, max_len: int = 768, prob_sistema: float = 0.2,
+                 prob_informal: float = 0.3):
         """Abre el archivo de conversaciones.
 
+        prob_informal: probabilidad de que cada mensaje del usuario se escriba informal.
+
         Ejemplo:
-            DatasetChat("datos/chat.jsonl", tokenizador, prob_sistema=0.0)
+            DatasetChat("datos/chat.jsonl", tokenizador, prob_sistema=0.0, prob_informal=0.0)
         """
         self.tokenizador = tokenizador
         self.max_len = max_len
         self.prob_sistema = prob_sistema
+        self.prob_informal = prob_informal
         self.muestras = cargar_muestras(ruta)
 
     def __len__(self):
@@ -165,5 +198,6 @@ class DatasetChat(Dataset):
         Ejemplo:
             ids, etiquetas = dataset[0]
         """
-        conversacion = anadir_sistema(self.muestras[indice]["conversations"], self.prob_sistema)
+        conversacion = variar_escritura(self.muestras[indice]["conversations"], self.prob_informal)
+        conversacion = anadir_sistema(conversacion, self.prob_sistema)
         return codificar_conversacion(self.tokenizador, conversacion, self.max_len)
