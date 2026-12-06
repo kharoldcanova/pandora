@@ -63,6 +63,19 @@ def variar_escritura(conversacion: list, probabilidad: float = 0.3) -> list:
             for mensaje in conversacion]
 
 
+def es_conversacion_valida(conversacion: list) -> bool:
+    """Comprueba que se alternen usuario y asistente, empezando y terminando bien, sin huecos.
+
+    Ejemplo:
+        es_conversacion_valida([{"role": "user", "content": "Hola"},
+                                {"role": "assistant", "content": "¡Hola!"}])  # True
+        es_conversacion_valida([{"role": "user", "content": "Hola"}])     # False: falta la respuesta
+    """
+    roles = [mensaje["role"] for mensaje in conversacion]
+    return (len(roles) >= 2 and len(roles) % 2 == 0 and roles == ["user", "assistant"] * (len(roles) // 2)
+            and all(mensaje["content"] for mensaje in conversacion))
+
+
 def cargar_muestras(ruta):
     """Abre un JSONL con la librería datasets, que no lo carga entero en RAM.
 

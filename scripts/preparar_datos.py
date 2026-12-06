@@ -22,8 +22,9 @@ from datasets import load_dataset
 from huggingface_hub import hf_hub_download
 
 from pandora.charlas import generar_charlas
+from pandora.datos import es_conversacion_valida
 from pandora.jsonl import escribir_linea, leer_jsonl
-from pandora.rutas import DIR_DATOS, RUTA_IDENTIDAD
+from pandora.rutas import DIR_DATOS, RUTA_CHARLAS_GENERADAS, RUTA_IDENTIDAD
 
 # Apartados finales de Wikipedia que son listas de enlaces, no texto útil.
 APARTADOS_FINALES = re.compile(
@@ -139,18 +140,6 @@ def limpiar_turnos(mensajes: list) -> list:
             for mensaje in mensajes if mensaje["role"] in ("user", "assistant")]
 
 
-def es_conversacion_valida(conversacion: list) -> bool:
-    """Comprueba que se alternen usuario y asistente, empezando y terminando bien, sin huecos.
-
-    Ejemplo:
-        es_conversacion_valida(dialogo("Hola", "¡Hola!"))  # True
-        es_conversacion_valida(dialogo("Hola", ""))        # False
-    """
-    roles = [mensaje["role"] for mensaje in conversacion]
-    return (len(roles) >= 2 and len(roles) % 2 == 0 and roles == ["user", "assistant"] * (len(roles) // 2)
-            and all(mensaje["content"] for mensaje in conversacion))
-
-
 def leer_alpaca(limite=None):
     """Genera diálogos de un turno de Alpaca en español (CC BY 4.0).
 
@@ -235,6 +224,19 @@ def leer_plantillas(limite=None):
     yield from generar_charlas(limite or 15_000)
 
 
+def leer_generadas(limite=None):
+    """Lee las charlas escritas por un modelo de Ollama (ver scripts/generar_charlas.py), si existen.
+
+    Ejemplo:
+        conversacion = next(leer_generadas())
+    """
+    if not RUTA_CHARLAS_GENERADAS.exists():
+        print("  (no hay charlas generadas: ver guia/23-destilacion-datos.md)")
+        return
+    for fila in islice(leer_jsonl(RUTA_CHARLAS_GENERADAS), limite):
+        yield fila["conversations"]
+
+
 # Fuentes de conversación y cuánto pesa cada una: 1 = todas una vez, 5 = cada una
 # cinco veces, 0.5 = la mitad. Las charlas casuales son pocas, así que se repiten; las
 # preguntas tipo examen de Alpaca se reducen para que no ahoguen a la charla.
@@ -245,6 +247,7 @@ FUENTES_CHAT = [
     ("oasst", leer_oasst, 1),
     ("charlas", leer_charlas, 5),
     ("plantillas", leer_plantillas, 1),
+    ("generadas", leer_generadas, 2),
 ]
 
 

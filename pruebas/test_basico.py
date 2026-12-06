@@ -187,3 +187,17 @@ def test_charlas_alternan_y_recuerdan():
             if mensaje["content"].startswith("Te llamas "):
                 nombre = mensaje["content"][len("Te llamas "):-1]
                 assert any(nombre in anterior["content"] for anterior in charla[:posicion - 1])
+
+
+def test_respuesta_del_maestro_se_convierte_o_se_descarta():
+    """El JSON del maestro pasa al formato de Pandora; si se delata o está mal, se descarta.
+
+    Ejemplo:
+        uv run pytest -k maestro
+    """
+    from pandora.destilacion_datos import convertir_respuesta
+    buena = '{"mensajes": [{"rol": "usuario", "texto": "hola"}, {"rol": "pandora", "texto": "¡Hola!"}]}'
+    assert convertir_respuesta(buena) == [{"role": "user", "content": "hola"},
+                                          {"role": "assistant", "content": "¡Hola!"}]
+    assert convertir_respuesta(buena.replace("¡Hola!", "Soy Qwen")) is None
+    assert convertir_respuesta("esto no es JSON") is None

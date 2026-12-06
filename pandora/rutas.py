@@ -22,3 +22,4 @@ RUTA_REFUERZO = DIR_DATOS / "refuerzo.jsonl"
 RUTA_HERRAMIENTAS = DIR_DATOS / "herramientas.jsonl"
 RUTA_EXAMEN = DIR_DATOS / "refuerzo_examen.jsonl"
 RUTA_TEMA_PROPIO = DIR_DATOS / "tema_propio.jsonl"   # tus ejemplos para LoRA
+RUTA_CHARLAS_GENERADAS = DIR_DATOS / "charlas_generadas.jsonl"  # escritas por un modelo de Ollama (guia/23)
